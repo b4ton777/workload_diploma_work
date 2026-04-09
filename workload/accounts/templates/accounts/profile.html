@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% load account_tags %}
+
+{% block title %}Мой профиль{% endblock %}
+
+{% block content %}
+<h1 class="mb-2">Мой профиль</h1>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">Информация</div>
+        <p><strong>Имя:</strong> {{ profile_user.get_full_name|default:profile_user.username }}</p>
+        <p><strong>Роль:</strong> {{ profile_user.get_role_display }}</p>
+        <p><strong>Должность:</strong> {{ profile_user.position|default:"—" }}</p>
+        <p><strong>Руководитель:</strong> {{ profile_user.manager.get_full_name|default:"—" }}</p>
+        <p><strong>Норма:</strong> {{ profile_user.daily_capacity }}ч/день, {{ profile_user.monthly_capacity }}ч/мес</p>
+    </div>
+
+    <div class="card card-dark">
+        <div class="card-header">Тепловая карта загрузки (30 дней)</div>
+        <div class="heatmap" id="heatmap"></div>
+        <div class="mt-1" style="display: flex; gap: 10px; font-size: 0.8rem; align-items: center;">
+            <span>Мало</span>
+            <span style="width:16px;height:16px;background:#f0f0f0;border-radius:3px;display:inline-block;"></span>
+            <span style="width:16px;height:16px;background:#b2dfdb;border-radius:3px;display:inline-block;"></span>
+            <span style="width:16px;height:16px;background:#4db6ac;border-radius:3px;display:inline-block;"></span>
+            <span style="width:16px;height:16px;background:#00897b;border-radius:3px;display:inline-block;"></span>
+            <span style="width:16px;height:16px;background:#00695c;border-radius:3px;display:inline-block;"></span>
+            <span style="width:16px;height:16px;background:#d32f2f;border-radius:3px;display:inline-block;"></span>
+            <span>Перегрузка</span>
+        </div>
+    </div>
+</div>
+
+<div class="card card-dark mt-2">
+    <div class="card-header">График загрузки (30 дней)</div>
+    <canvas id="loadChart" height="80"></canvas>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Тепловая карта
+    const heatmapData = {{ heatmap_data|safe }};
+    const capacity = {{ daily_capacity }};
+    const heatmapEl = document.getElementById('heatmap');
+
+    heatmapData.forEach(item => {
+        const cell = document.createElement('div');
+        cell.className = 'heatmap-cell';
+        const ratio = item.hours / capacity;
+        let color;
+        if (item.hours === 0) color = '#f0f0f0';
+        else if (ratio <= 0.25) color = '#b2dfdb';
+        else if (ratio <= 0.5) color = '#4db6ac';
+        else if (ratio <= 0.75) color = '#00897b';
+        else if (ratio <= 1.0) color = '#00695c';
+        else color = '#d32f2f';
+
+        cell.style.backgroundColor = color;
+        cell.innerHTML = `<span class="tooltip">${item.date}: ${item.hours}ч</span>`;
+        if (ratio > 0.5) cell.style.color = '#fff';
+        heatmapEl.appendChild(cell);
+    });
+
+    // График
+    const chartData = {{ chart_data|safe }};
+    const canvas = document.getElementById('loadChart');
+    const ctx = canvas.getContext('2d');
+
+    function drawChart() {
+        const W = canvas.width = canvas.parentElement.offsetWidth - 40;
+        const H = canvas.height = 250;
+        const padding = {top: 20, right: 20, bottom: 40, left: 50};
+        const chartW = W - padding.left - padding.right;
+        const chartH = H - padding.top - padding.bottom;
+
+        ctx.clearRect(0, 0, W, H);
+
+        const maxVal = Math.max(...chartData.values, capacity) * 1.2;
+        const stepX = chartW / (chartData.labels.length - 1 || 1);
+
+        // Сетка
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+            const y = padding.top + chartH - (chartH * i / 4);
+            ctx.beginPath();
+            ctx.moveTo(padding.left, y);
+            ctx.lineTo(W - padding.right, y);
+            ctx.stroke();
+
+            ctx.fillStyle = '#aaa';
+            ctx.font = '11px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText((maxVal * i / 4).toFixed(1), padding.left - 8, y + 4);
+        }
+
+        // Линия нормы
+        const normY = padding.top + chartH - (chartH * capacity / maxVal);
+        ctx.strokeStyle = '#d32f2f';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(padding.left, normY);
+        ctx.lineTo(W - padding.right, normY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#d32f2f';
+        ctx.font = '11px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('Норма ' + capacity + 'ч', W - padding.right + 2, normY - 5);
+
+        // График
+        ctx.strokeStyle = '#00897b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        chartData.values.forEach((val, i) => {
+            const x = padding.left + i * stepX;
+            const y = padding.top + chartH - (chartH * val / maxVal);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Заливка
+        ctx.lineTo(padding.left + (chartData.values.length - 1) * stepX, padding.top + chartH);
+        ctx.lineTo(padding.left, padding.top + chartH);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(0, 137, 123, 0.15)';
+        ctx.fill();
+
+        // Точки
+        chartData.values.forEach((val, i) => {
+            const x = padding.left + i * stepX;
+            const y = padding.top + chartH - (chartH * val / maxVal);
+            ctx.beginPath();
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
+            ctx.fillStyle = val > capacity ? '#d32f2f' : '#00897b';
+            ctx.fill();
+        });
+
+        // Подписи оси X
+        ctx.fillStyle = '#aaa';
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        const labelStep = Math.max(1, Math.floor(chartData.labels.length / 15));
+        chartData.labels.forEach((label, i) => {
+            if (i % labelStep === 0) {
+                const x = padding.left + i * stepX;
+                ctx.fillText(label, x, H - 10);
+            }
+        });
+    }
+    drawChart();
+    window.addEventListener('resize', drawChart);
+</script>
+{% endblock %}

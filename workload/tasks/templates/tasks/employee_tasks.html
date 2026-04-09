@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Мои задачи{% endblock %}
+
+{% block content %}
+<h1 class="mb-2">Мои задачи</h1>
+
+<div class="section">
+    <div class="section-title">Активные задачи</div>
+    <div class="card">
+        {% if active_tasks %}
+        <table class="table">
+            <tr>
+                <th>Задача</th>
+                <th>Статус</th>
+                <th>Оценка</th>
+                <th>Дедлайн</th>
+                <th>Менеджер</th>
+            </tr>
+            {% for task in active_tasks %}
+            <tr>
+                <td><a href="{% url 'tasks:task_detail' task.id %}">{{ task.title }}</a></td>
+                <td><span class="status-badge status-{{ task.status }}">{{ task.get_status_display }}</span></td>
+                <td>{{ task.estimated_hours }}ч</td>
+                <td>{{ task.deadline|date:"d.m.Y" }}</td>
+                <td>{{ task.created_by.get_full_name|default:task.created_by.username }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p class="text-center" style="color: #999; padding: 1rem;">Нет активных задач</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="section">
+    <div class="section-title">Выполненные задачи</div>
+    <div class="card">
+        {% if completed_tasks %}
+        <table class="table">
+            <tr>
+                <th>Задача</th>
+                <th>Оценка</th>
+                <th>Дедлайн</th>
+            </tr>
+            {% for task in completed_tasks %}
+            <tr>
+                <td><a href="{% url 'tasks:task_detail' task.id %}">{{ task.title }}</a></td>
+                <td>{{ task.estimated_hours }}ч</td>
+                <td>{{ task.deadline|date:"d.m.Y" }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p class="text-center" style="color: #999; padding: 1rem;">Нет выполненных задач</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Панель менеджера{% endblock %}
+
+{% block content %}
+<div class="flex-between mb-2">
+    <h1>Панель управления</h1>
+    <a href="{% url 'tasks:task_create' %}" class="btn btn-primary">+ Создать задачу</a>
+</div>
+
+<!-- Задачи на аукционе -->
+{% if auction_tasks %}
+<div class="section">
+    <div class="section-title">🔔 Аукционы (ожидают решения)</div>
+    <div class="card">
+        <table class="table">
+            <tr>
+                <th>Задача</th>
+                <th>Оценка</th>
+                <th>Дедлайн</th>
+                <th>Заявок</th>
+                <th>Действие</th>
+            </tr>
+            {% for task in auction_tasks %}
+            <tr>
+                <td><a href="{% url 'tasks:task_detail' task.id %}">{{ task.title }}</a></td>
+                <td>{{ task.estimated_hours }}ч</td>
+                <td>{{ task.deadline|date:"d.m.Y" }}</td>
+                <td>{{ task.bids.count }}</td>
+                <td>
+                    {% if task.bids.count > 0 %}
+                    <a href="{% url 'tasks:auction_resolve' task.id %}" class="btn btn-primary btn-sm">Выбрать</a>
+                    {% else %}
+                    <span style="color: #999;">Нет заявок</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- Активные задачи -->
+<div class="section">
+    <div class="section-title">Активные задачи</div>
+    <div class="card">
+        {% if active_tasks %}
+        <table class="table">
+            <tr>
+                <th>Задача</th>
+                <th>Исполнитель</th>
+                <th>Статус</th>
+                <th>Оценка</th>
+                <th>Дедлайн</th>
+                <th>Тип</th>
+            </tr>
+            {% for task in active_tasks %}
+            <tr>
+                <td><a href="{% url 'tasks:task_detail' task.id %}">{{ task.title }}</a></td>
+                <td>
+                    {% if task.assignee %}
+                        <a href="{% url 'tasks:employee_profile' task.assignee.id %}">
+                            {{ task.assignee.get_full_name|default:task.assignee.username }}
+                        </a>
+                    {% else %}
+                        <span style="color: #999;">Не назначен</span>
+                    {% endif %}
+                </td>
+                <td><span class="status-badge status-{{ task.status }}">{{ task.get_status_display }}</span></td>
+                <td>{{ task.estimated_hours }}ч</td>
+                <td>{{ task.deadline|date:"d.m.Y" }}</td>
+                <td>{% if task.is_auction %}<span class="auction-badge">Аукцион</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p class="text-center" style="color: #999;">Нет активных задач</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Выполненные задачи -->
+<div class="section">
+    <div class="section-title">Выполненные задачи</div>
+    <div class="card">
+        {% if completed_tasks %}
+        <table class="table">
+            <tr>
+                <th>Задача</th>
+                <th>Исполнитель</th>
+                <th>Оценка</th>
+                <th>Дедлайн</th>
+            </tr>
+            {% for task in completed_tasks %}
+            <tr>
+                <td><a href="{% url 'tasks:task_detail' task.id %}">{{ task.title }}</a></td>
+                <td>{{ task.assignee.get_full_name|default:"—" }}</td>
+                <td>{{ task.estimated_hours }}ч</td>
+                <td>{{ task.deadline|date:"d.m.Y" }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p class="text-center" style="color: #999;">Нет выполненных задач</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

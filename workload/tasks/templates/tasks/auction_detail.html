@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Аукцион: {{ task.title }}{% endblock %}
+
+{% block content %}
+<h1 class="mb-2">{{ task.title }} <span class="auction-badge">Аукцион</span></h1>
+
+<div class="card">
+    <div class="card-header">Описание задачи</div>
+    <p>{{ task.description|default:"Нет описания"|linebreaksbr }}</p>
+    <p class="mt-1"><strong>Оценка:</strong> {{ task.estimated_hours }}ч | <strong>Дедлайн:</strong> {{ task.deadline|date:"d.m.Y" }}</p>
+</div>
+
+{% if existing_bid %}
+<div class="card mt-2">
+    <div class="card-header">Ваша заявка</div>
+    <p><strong>Комментарий:</strong> {{ existing_bid.comment|default:"—" }}</p>
+    <p><strong>Подана:</strong> {{ existing_bid.created_at|date:"d.m.Y H:i" }}</p>
+    <p style="color: var(--green); font-weight: 600;">✓ Заявка уже подана. Ожидайте решения менеджера.</p>
+</div>
+{% else %}
+<div class="card mt-2" style="max-width: 600px;">
+    <div class="card-header">Подать заявку</div>
+    <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="form-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Подать заявку</button>
+    </form>
+</div>
+{% endif %}
+
+<!-- Для менеджера: список заявок -->
+{% if bids %}
+<div class="section mt-2">
+    <div class="section-title">Заявки сотрудников</div>
+    <div class="card">
+        <table class="table">
+            <tr>
+                <th>Сотрудник</th>
+                <th>Комментарий</th>
+                <th>Дата</th>
+            </tr>
+            {% for bid in bids %}
+            <tr>
+                <td>{{ bid.employee.get_full_name|default:bid.employee.username }}</td>
+                <td>{{ bid.comment|default:"—" }}</td>
+                <td>{{ bid.created_at|date:"d.m.Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        <a href="{% url 'tasks:auction_resolve' task.id %}" class="btn btn-primary mt-1">Выбрать исполнителя</a>
+    </div>
+</div>
+{% endif %}
+
+<a href="{% url 'tasks:auction_list' %}" class="btn btn-secondary mt-2">← Назад</a>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Мои сотрудники{% endblock %}
+
+{% block content %}
+<h1 class="mb-2">Мои сотрудники</h1>
+
+{% if sub_data %}
+<div class="card">
+    <table class="table">
+        <tr>
+            <th>Сотрудник</th>
+            <th>Должность</th>
+            <th>Роль</th>
+            <th>Активная загрузка</th>
+            <th>Действия</th>
+        </tr>
+        {% for item in sub_data %}
+        <tr>
+            <td>{{ item.user.get_full_name|default:item.user.username }}</td>
+            <td>{{ item.user.position|default:"—" }}</td>
+            <td>{{ item.user.get_role_display }}</td>
+            <td>
+                {{ item.active_hours }}ч
+                <div class="load-bar">
+                    {% widthratio item.active_hours item.user.monthly_capacity 100 as pct %}
+                    <div class="load-bar-fill {% if item.active_hours > item.user.monthly_capacity %}load-danger{% elif item.active_hours > 120 %}load-warning{% else %}load-ok{% endif %}"
+                         style="width: {{ pct }}%"></div>
+                </div>
+            </td>
+            <td>
+                <a href="{% url 'tasks:employee_profile' item.user.id %}" class="btn btn-primary btn-sm">Профиль</a>
+                {% if item.has_subordinates %}
+                <a href="{% url 'tasks:subordinate_detail' item.user.id %}" class="btn btn-secondary btn-sm">Подчинённые</a>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% else %}
+<div class="card text-center">
+    <p style="color: #999; padding: 2rem;">У вас нет подчинённых</p>
+</div>
+{% endif %}
+{% endblock %}

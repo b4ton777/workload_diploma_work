@@ -1,0 +1,50 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Контроль загрузки команды{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <a href="/">TeamLoad</a>
+        </div>
+        {% if user.is_authenticated %}
+        <div class="navbar-menu">
+            {% if user.role == 'manager' %}
+                <a href="{% url 'tasks:manager_dashboard' %}">Панель управления</a>
+                <a href="{% url 'tasks:task_create' %}">Создать задачу</a>
+                <a href="{% url 'tasks:subordinates_list' %}">Сотрудники</a>
+                <a href="{% url 'tasks:employee_tasks' %}">Мои задачи</a>
+                <a href="{% url 'tasks:auction_list' %}">Аукционы</a>
+            {% elif user.role == 'employee' %}
+                <a href="{% url 'tasks:employee_tasks' %}">Мои задачи</a>
+                <a href="{% url 'tasks:auction_list' %}">Аукционы</a>
+            {% elif user.role == 'admin' %}
+                <a href="/admin/">Админ-панель</a>
+            {% endif %}
+            <a href="{% url 'accounts:profile' %}">Профиль</a>
+            <a href="{% url 'accounts:logout' %}" class="btn-logout">Выйти</a>
+        </div>
+        {% endif %}
+    </nav>
+
+    <main class="container">
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

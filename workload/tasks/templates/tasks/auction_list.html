@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Аукционы{% endblock %}
+
+{% block content %}
+<h1 class="mb-2">Доступные аукционы</h1>
+
+{% if auctions %}
+<div class="card">
+    <table class="table">
+        <tr>
+            <th>Задача</th>
+            <th>Оценка</th>
+            <th>Дедлайн</th>
+            <th>Статус заявки</th>
+            <th>Действие</th>
+        </tr>
+        {% for task in auctions %}
+        <tr>
+            <td>{{ task.title }}</td>
+            <td>{{ task.estimated_hours }}ч</td>
+            <td>{{ task.deadline|date:"d.m.Y" }}</td>
+            <td>
+                {% if task.id in my_bids %}
+                    <span style="color: var(--green); font-weight: 600;">✓ Заявка подана</span>
+                {% else %}
+                    <span style="color: #999;">Не подана</span>
+                {% endif %}
+            </td>
+            <td>
+                <a href="{% url 'tasks:auction_detail' task.id %}" class="btn btn-primary btn-sm">Подробнее</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% else %}
+<div class="card text-center">
+    <p style="color: #999; padding: 2rem;">Нет доступных аукционов</p>
+</div>
+{% endif %}
+{% endblock %}

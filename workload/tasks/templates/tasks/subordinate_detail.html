@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Подчинённый: {{ target.get_full_name|default:target.username }}{% endblock %}
+
+{% block content %}
+<h1 class="mb-2">{{ target.get_full_name|default:target.username }}</h1>
+
+<div class="card">
+    <div class="card-header">Информация</div>
+    <p><strong>Роль:</strong> {{ target.get_role_display }}</p>
+    <p><strong>Должность:</strong> {{ target.position|default:"—" }}</p>
+    <a href="{% url 'tasks:employee_profile' target.id %}" class="btn btn-primary btn-sm mt-1">Профиль с загрузкой</a>
+</div>
+
+<!-- Задачи сотрудника -->
+<div class="section mt-2">
+    <div class="section-title">Задачи {{ target.get_full_name|default:target.username }}</div>
+    <div class="card">
+        {% if target_tasks %}
+        <table class="table">
+            <tr>
+                <th>Задача</th>
+                <th>Статус</th>
+                <th>Оценка</th>
+                <th>Дедлайн</th>
+            </tr>
+            {% for task in target_tasks %}
+            <tr>
+                <td><a href="{% url 'tasks:task_detail' task.id %}">{{ task.title }}</a></td>
+                <td><span class="status-badge status-{{ task.status }}">{{ task.get_status_display }}</span></td>
+                <td>{{ task.estimated_hours }}ч</td>
+                <td>{{ task.deadline|date:"d.m.Y" }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p style="color: #999;">Нет задач</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Подчинённые подчинённого -->
+{% if target_subordinates %}
+<div class="section mt-2">
+    <div class="section-title">Подчинённые {{ target.get_full_name|default:target.username }}</div>
+    {% for sub, tasks in sub_tasks.items %}
+    <div class="card">
+        <div class="card-header">
+            {{ sub.get_full_name|default:sub.username }}
+            <a href="{% url 'tasks:employee_profile' sub.id %}" class="btn btn-primary btn-sm" style="float:right;">Профиль</a>
+        </div>
+        {% if tasks %}
+        <table class="table">
+            <tr>
+                <th>Задача</th>
+                <th>Статус</th>
+                <th>Оценка</th>
+                <th>Дедлайн</th>
+            </tr>
+            {% for task in tasks %}
+            <tr>
+                <td>{{ task.title }}</td>
+                <td><span class="status-badge status-{{ task.status }}">{{ task.get_status_display }}</span></td>
+                <td>{{ task.estimated_hours }}ч</td>
+                <td>{{ task.deadline|date:"d.m.Y" }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p style="color: #999;">Нет активных задач</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<a href="{% url 'tasks:subordinates_list' %}" class="btn btn-secondary mt-2">← Назад</a>
+{% endblock %}

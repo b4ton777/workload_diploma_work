@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Выбор исполнителя: {{ task.title }}{% endblock %}
+
+{% block content %}
+<h1 class="mb-2">Выбор исполнителя: {{ task.title }}</h1>
+
+<div class="card">
+    <p><strong>Оценка:</strong> {{ task.estimated_hours }}ч | <strong>Дедлайн:</strong> {{ task.deadline|date:"d.m.Y" }}</p>
+</div>
+
+<div class="card mt-2">
+    <div class="card-header">Заявки</div>
+    {% if bids %}
+    <form method="post">
+        {% csrf_token %}
+        <table class="table">
+            <tr>
+                <th>Выбрать</th>
+                <th>Сотрудник</th>
+                <th>Комментарий</th>
+                <th>Текущая загрузка</th>
+                <th>Дата заявки</th>
+            </tr>
+            {% for bid in bids %}
+            <tr>
+                <td>
+                    <input type="radio" name="chosen_bid" value="{{ bid.id }}"
+                           style="accent-color: var(--teal); width: 18px; height: 18px;">
+                </td>
+                <td>
+                    <a href="{% url 'tasks:employee_profile' bid.employee.id %}">
+                        {{ bid.employee.get_full_name|default:bid.employee.username }}
+                    </a>
+                </td>
+                <td>{{ bid.comment|default:"—" }}</td>
+                <td>—</td>
+                <td>{{ bid.created_at|date:"d.m.Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        <button type="submit" class="btn btn-primary mt-1">Назначить выбранного</button>
+    </form>
+    {% else %}
+    <p class="text-center" style="color: #999; padding: 1rem;">Заявок пока нет</p>
+    {% endif %}
+</div>
+
+<a href="{% url 'tasks:manager_dashboard' %}" class="btn btn-secondary mt-2">← Назад</a>
+{% endblock %}

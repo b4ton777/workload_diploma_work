@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}{{ task.title }}{% endblock %}
+
+{% block content %}
+<div class="flex-between mb-2">
+    <h1>{{ task.title }}</h1>
+    <div>
+        {% if can_edit %}
+        <a href="{% url 'tasks:task_edit' task.id %}" class="btn btn-primary btn-sm">✏️ Редактировать</a>
+        {% endif %}
+        {% if can_create_subtask %}
+        <a href="{% url 'tasks:subtask_create' task.id %}" class="btn btn-primary btn-sm">+ Подзадача</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">Информация</div>
+        <p><strong>Статус:</strong> <span class="status-badge status-{{ task.status }}">{{ task.get_status_display }}</span></p>
+        <p><strong>Оценка:</strong> {{ task.estimated_hours }} ч</p>
+        <p><strong>Дедлайн:</strong> {{ task.deadline|date:"d.m.Y" }}</p>
+        <p><strong>Создал:</strong> {{ task.created_by.get_full_name|default:task.created_by.username }}</p>
+        <p><strong>Исполнитель:</strong>
+            {% if task.assignee %}
+                {{ task.assignee.get_full_name|default:task.assignee.username }}
+            {% else %}
+                <span style="color: #999;">Не назначен</span>
+            {% endif %}
+        </p>
+        {% if task.is_auction %}
+        <p><strong>Тип:</strong> <span class="auction-badge">Аукцион</span>
+            {% if task.auction_resolved %}(завершён){% endif %}
+        </p>
+        {% endif %}
+        {% if task.parent_task %}
+        <p><strong>Родительская задача:</strong>
+            <a href="{% url 'tasks:task_detail' task.parent_task.id %}">{{ task.parent_task.title }}</a>
+        </p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header">Описание</div>
+        <p>{{ task.description|default:"Нет описания"|linebreaksbr }}</p>
+    </div>
+</div>
+
+<!-- Изменение статуса для исполнителя -->
+{% if status_form %}
+<div class="card mt-2" style="max-width: 400px;">
+    <div class="card-header">Изменить статус</div>
+    <form method="post" style="display: flex; gap: 0.5rem; align-items: end;">
+        {% csrf_token %}
+        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+            {{ status_form.status }}
+        </div>
+        <button type="submit" class="btn btn-primary">Обновить</button>
+    </form>
+</div>
+{% endif %}
+
+<!-- Подзадачи -->
+{% if subtasks %}
+<div class="section mt-2">
+    <div class="section-title">Подзадачи</div>
+    <div class="card">
+        <table class="table">
+            <tr>
+                <th>Подзадача</th>
+                <th>Исполнитель</th>
+                <th>Статус</th>
+                <th>Оценка</th>
+                <th>Дедлайн</th>
+            </tr>
+            {% for sub in subtasks %}
+            <tr>
+                <td><a href="{% url 'tasks:task_detail' sub.id %}">{{ sub.title }}</a></td>
+                <td>{{ sub.assignee.get_full_name|default:"—" }}</td>
+                <td><span class="status-badge status-{{ sub.status }}">{{ sub.get_status_display }}</span></td>
+                <td>{{ sub.estimated_hours }}ч</td>
+                <td>{{ sub.deadline|date:"d.m.Y" }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- Коллеги по задаче -->
+{% if colleagues %}
+<div class="section mt-2">
+    <div class="section-title">Коллеги по задаче</div>
+    <div class="card">
+        {% for colleague in colleagues %}
+        <a href="{% url 'accounts:colleague_profile' colleague.id %}" class="btn btn-secondary btn-sm" style="margin: 0.2rem;">
+            {{ colleague.get_full_name|default:colleague.username }}
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<a href="javascript:history.back()" class="btn btn-secondary mt-2">← Назад</a>
+{% endblock %}
