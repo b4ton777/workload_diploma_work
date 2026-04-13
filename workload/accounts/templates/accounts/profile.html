@@ -43,7 +43,7 @@
 <script>
     // Тепловая карта
     const heatmapData = {{ heatmap_data|safe }};
-    const capacity = {{ daily_capacity }};
+    const capacity = parseFloat("{{ daily_capacity }}".replace(",", "."));
     const heatmapEl = document.getElementById('heatmap');
 
     heatmapData.forEach(item => {
@@ -60,7 +60,7 @@
 
         cell.style.backgroundColor = color;
         cell.innerHTML = `<span class="tooltip">${item.date}: ${item.hours}ч</span>`;
-        if (ratio > 0.5) cell.style.color = '#fff';
+        // if (ratio > 0.5) cell.style.color = '#fff';
         heatmapEl.appendChild(cell);
     });
 

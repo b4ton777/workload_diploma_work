@@ -66,7 +66,7 @@
 {% block extra_scripts %}
 <script>
     const heatmapData = {{ heatmap_data|safe }};
-    const capacity = {{ daily_capacity }};
+    const capacity = parseFloat("{{ daily_capacity }}".replace(",", "."));
     const heatmapEl = document.getElementById('heatmap');
 
     heatmapData.forEach(item => {
@@ -80,9 +80,10 @@
         else if (ratio <= 0.75) color = '#00897b';
         else if (ratio <= 1.0) color = '#00695c';
         else color = '#d32f2f';
+
         cell.style.backgroundColor = color;
         cell.innerHTML = `<span class="tooltip">${item.date}: ${item.hours}ч</span>`;
-        if (ratio > 0.5) cell.style.color = '#fff';
+        // if (ratio > 0.5) cell.style.color = '#fff';
         heatmapEl.appendChild(cell);
     });
 
@@ -96,7 +97,9 @@
         const padding = {top: 20, right: 20, bottom: 40, left: 50};
         const chartW = W - padding.left - padding.right;
         const chartH = H - padding.top - padding.bottom;
+
         ctx.clearRect(0, 0, W, H);
+
         const maxVal = Math.max(...chartData.values, capacity) * 1.2;
         const stepX = chartW / (chartData.labels.length - 1 || 1);
 
@@ -115,7 +118,8 @@
         ctx.fillStyle = '#d32f2f'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
         ctx.fillText('Норма ' + capacity + 'ч', W - padding.right + 2, normY - 5);
 
-        ctx.strokeStyle = '#00897b'; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.strokeStyle = '#00897b';
+        ctx.lineWidth = 2; ctx.beginPath();
         chartData.values.forEach((val, i) => {
             const x = padding.left + i * stepX;
             const y = padding.top + chartH - (chartH * val / maxVal);

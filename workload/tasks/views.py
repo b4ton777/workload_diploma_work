@@ -221,10 +221,11 @@ def employee_profile(request, user_id):
         if target not in all_subs and target != user:
             return HttpResponseForbidden()
 
-    today = date.today()
+    days = date.today() - timedelta(days=90)
     from accounts.views import _get_heatmap_data, _get_chart_data
-    heatmap_data = _get_heatmap_data(target, today, 30)
-    chart_data = _get_chart_data(target, today, 30)
+
+    heatmap_data = _get_heatmap_data(target, days, 120)
+    chart_data = _get_chart_data(target, date.today() - timedelta(days=14), 30)
 
     active_tasks = Task.objects.filter(assignee=target, status__in=['new', 'in_progress'])
     total_active_hours = active_tasks.aggregate(total=Sum('estimated_hours'))['total'] or 0

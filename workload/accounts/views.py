@@ -32,11 +32,11 @@ def logout_view(request):
 @login_required
 def profile_view(request):
     user = request.user
-    today = date.today()
+    days = date.today() - timedelta(days=90)
 
     # Загрузка на 30 дней вперёд
-    heatmap_data = _get_heatmap_data(user, today, 30)
-    chart_data = _get_chart_data(user, today, 30)
+    heatmap_data = _get_heatmap_data(user, days, 120)
+    chart_data = _get_chart_data(user, days, 120)
 
     context = {
         'profile_user': user,
@@ -44,6 +44,8 @@ def profile_view(request):
         'chart_data': json.dumps(chart_data),
         'daily_capacity': user.daily_capacity,
     }
+
+    # print(f"[DEBUG] heatmap_json: {json.dumps(heatmap_data)}")
     return render(request, 'accounts/profile.html', context)
 
 
@@ -95,7 +97,7 @@ def _get_heatmap_data(user, start_date, days):
         day = start_date + timedelta(days=i)
         total = Task.objects.filter(
             assignee=user,
-            status__in=['new', 'in_progress'],
+            status__in=['new', 'in_progress', 'completed', 'on_preview'],
             deadline__gte=day,
             created_at__date__lte=day,
         ).aggregate(total=Sum('estimated_hours'))['total'] or 0
@@ -103,7 +105,7 @@ def _get_heatmap_data(user, start_date, days):
         # Распределяем часы равномерно по дням задачи
         tasks = Task.objects.filter(
             assignee=user,
-            status__in=['new', 'in_progress'],
+            status__in=['new', 'in_progress', 'completed', 'on_preview'],
             deadline__gte=day,
             created_at__date__lte=day,
         )
@@ -130,7 +132,7 @@ def _get_chart_data(user, start_date, days):
         day = start_date + timedelta(days=i)
         tasks = Task.objects.filter(
             assignee=user,
-            status__in=['new', 'in_progress'],
+            status__in=['new', 'in_progress', 'completed', 'on_preview'],
             deadline__gte=day,
             created_at__date__lte=day,
         )
